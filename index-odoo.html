@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CPA La Arepería - Panel de Producción</title>
+  <style>
+    body {
+      margin: 0;
+      background: #f9f9f9;
+      font-family: Arial, sans-serif;
+    }
+    header {
+      background: #FFED00;
+      color: #000;
+      padding: 1rem;
+      font-size: 1.5rem;
+      font-weight: bold;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    header img {
+      height: 40px;
+      width: auto;
+      margin-right: 10px;
+    }
+    header span {
+      font-weight: bold;
+    }
+    #reloj {
+      position: absolute;
+      right: 20px;
+      font-size: 1.8rem;
+      font-weight: bold;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background: #f0f0f0;
+    }
+    .insumos-table th, .insumos-table td {
+      border: 1px solid #ddd;
+      padding: 4px;
+      font-size: 0.85rem;
+    }
+    .insumos-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.5rem;
+    }
+    #subtitulo {
+      font-weight: bold;
+      font-size: 1.3rem;
+      padding: 1rem;
+      text-align: center;
+    }
+    footer {
+      background: #f5f5f5;
+      color: #666;
+      padding: 1rem;
+      text-align: center;
+      font-size: 0.9rem;
+      border-top: 1px solid #ddd;
+      margin-top: 2rem;
+    }
+    .ultima-actualizacion {
+      font-weight: bold;
+      color: #333;
+    }
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      font-size: 1.2rem;
+      color: #666;
+    }
+    .error {
+      background: #ffebee;
+      color: #c62828;
+      padding: 1rem;
+      margin: 1rem;
+      border-radius: 4px;
+      text-align: center;
+    }
+    .status-alistamiento {
+      background: linear-gradient(to right, #2196F3 25%, transparent 25%);
+      font-weight: bold;
+      color: #000;
+    }
+    .status-preparacion {
+      background: linear-gradient(to right, #FF9800 50%, transparent 50%);
+      font-weight: bold;
+      color: #000;
+    }
+    .status-coccion {
+      background: linear-gradient(to right, #FFEB3B 70%, transparent 70%);
+      font-weight: bold;
+      color: #000;
+    }
+    .status-enfriamiento {
+      background: linear-gradient(to right, #4CAF50 90%, transparent 90%);
+      font-weight: bold;
+      color: #000;
+    }
+    .status-empaque {
+      background: linear-gradient(to right, #4CAF50 100%, transparent 100%);
+      font-weight: bold;
+      color: #000;
+    }
+    .status-sin-info {
+      background: #ffebee;
+      color: #d32f2f;
+      font-weight: bold;
+    }
+    .status-overdue {
+      animation: blink-warning 1.5s ease-in-out infinite;
+      font-weight: bold;
+      color: #000;
+    }
+    @keyframes blink-warning {
+      0%, 100% {
+        background-color: #FFC107;
+        opacity: 1;
+      }
+      50% {
+        background-color: #FFE082;
+        opacity: 0.7;
+      }
+    }
+    .codigo-produccion {
+      font-size: 0.75rem;
+      color: #666;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="Logo.png" alt="Logo">
+    <span>PANEL DE PRODUCCIÓN LA AREPERÍA ORIGINAL</span>
+    <div id="reloj">--:--</div>
+  </header>
+
+  <div id="subtitulo">Producciones en Tiempo Real desde Odoo</div>
+  <main>
+    <div id="loading" class="loading">Cargando datos desde Odoo...</div>
+    <div id="error" class="error" style="display: none;"></div>
+    <table id="mainTable" style="display: none;">
+      <thead>
+        <tr>
+          <th>PROCESO</th>
+          <th>HORA INICIAL</th>
+          <th>TIEMPO EN PROCESO</th>
+          <th>STATUS</th>
+          <th>ESPERADO</th>
+          <th colspan="3">INSUMOS</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </main>
+
+  <footer>
+    <div class="ultima-actualizacion">
+      Última actualización: <span id="ultima-actualizacion">Cargando...</span>
+    </div>
+    <div>
+      Integrado con Odoo 18 – Sistema de Producción La Arepería Original SAS – Actualización automática cada 5 segundos
+    </div>
+  </footer>
+
+  <script>
+    // Configuración de la API de Odoo
+    const API_URL = 'http://192.168.0.1:8071/api/production/board';
+
+    // 📌 Reloj en formato 12h para hora de Colombia
+    function actualizarReloj() {
+      const ahora = new Date();
+      const opciones = {
+        timeZone: 'America/Bogota',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      };
+      const horaColombia = new Intl.DateTimeFormat('es-CO', opciones).format(ahora);
+      document.getElementById('reloj').textContent = horaColombia;
+    }
+    actualizarReloj();
+    setInterval(actualizarReloj, 1000 * 60); // actualiza cada minuto
+
+    function formatoNumero(num) {
+      const n = parseFloat(num);
+      if (isNaN(n)) return num || "";
+      return n.toFixed(2);
+    }
+
+    function aplicarEstiloStatus(status) {
+      if (!status || status.trim() === "" || status === "Sin fase") return 'status-sin-info';
+      const s = status.toUpperCase();
+      if (s.includes('ALISTAMIENTO')) return 'status-alistamiento';
+      if (s.includes('PREPARACIÓN') || s.includes('PREPARACION')) return 'status-preparacion';
+      if (s.includes('COCCIÓN') || s.includes('COCCION')) return 'status-coccion';
+      if (s.includes('ENFRIAMIENTO')) return 'status-enfriamiento';
+      if (s.includes('EMPAQUE')) return 'status-empaque';
+      return 'status-sin-info';
+    }
+
+    function actualizarHoraActualizacion() {
+      const ahora = new Date();
+      const fecha = ahora.toLocaleDateString('es-CO', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+      const hora = ahora.toLocaleTimeString('es-CO', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+      document.getElementById('ultima-actualizacion').textContent = `${fecha} a las ${hora}`;
+    }
+
+    async function cargarDatos() {
+      try {
+        const resp = await fetch(API_URL);
+        if (!resp.ok) throw new Error(`HTTP error! status: ${resp.status}`);
+
+        const response = await resp.json();
+
+        if (!response.success) {
+          throw new Error(response.error || 'Error desconocido');
+        }
+
+        const datos = response.data;
+
+        if (!datos.board || datos.board.length === 0) {
+          document.getElementById("subtitulo").textContent = "No hay producciones en progreso";
+          const tbody = document.querySelector("tbody");
+          tbody.innerHTML = "<tr><td colspan='8' style='padding: 2rem; text-align: center; color: #666;'>No hay producciones activas en este momento</td></tr>";
+          document.getElementById("loading").style.display = "none";
+          document.getElementById("error").style.display = "none";
+          document.getElementById("mainTable").style.display = "table";
+          actualizarHoraActualizacion();
+          return;
+        }
+
+        document.getElementById("subtitulo").textContent = `Producciones Activas: ${datos.total}`;
+        const tbody = document.querySelector("tbody");
+        tbody.innerHTML = "";
+
+        datos.board.forEach(prod => {
+          const proceso = prod.proceso || "";
+          const codigo = prod.codigo || "";
+          const horaInicial = prod.hora_inicial || "";
+          const tiempoProceso = `${prod.tiempo_proceso} min` || "";
+          const status = prod.status || "Sin fase";
+          const esperado = `${formatoNumero(prod.esperado)} ${prod.unidad || ''}`;
+
+          // Construir tabla de insumos
+          let insumosHTML = "<table class='insumos-table'><tr><th>INSUMO</th><th>CANTIDAD</th><th>UNIDAD</th></tr>";
+          if (prod.insumos && prod.insumos.length > 0) {
+            prod.insumos.forEach(insumo => {
+              insumosHTML += `<tr>
+                <td>${insumo.insumo}</td>
+                <td>${formatoNumero(insumo.cantidad)}</td>
+                <td>${insumo.unidad}</td>
+              </tr>`;
+            });
+          } else {
+            insumosHTML += "<tr><td colspan='3'>Sin insumos registrados</td></tr>";
+          }
+          insumosHTML += "</table>";
+
+          const tr = document.createElement("tr");
+
+          // Verificar si la fase está vencida
+          let statusClass = aplicarEstiloStatus(status);
+          if (prod.is_overdue) {
+            statusClass = 'status-overdue';
+          }
+
+          tr.innerHTML = `
+            <td>
+              <strong>${proceso}</strong><br>
+              <span class="codigo-produccion">${codigo}</span>
+            </td>
+            <td>${horaInicial}</td>
+            <td>${tiempoProceso}${prod.is_overdue ? ' ⚠️' : ''}</td>
+            <td class="${statusClass}">${status}</td>
+            <td>${esperado}</td>
+            <td colspan="3">${insumosHTML}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById("loading").style.display = "none";
+        document.getElementById("error").style.display = "none";
+        document.getElementById("mainTable").style.display = "table";
+        actualizarHoraActualizacion();
+      } catch (err) {
+        console.error("Error al cargar datos:", err);
+        document.getElementById("loading").style.display = "none";
+        const errorDiv = document.getElementById("error");
+        errorDiv.textContent = `Error al cargar los datos de Odoo: ${err.message}`;
+        errorDiv.style.display = "block";
+      }
+    }
+
+    // Cargar datos inmediatamente y luego cada 5 segundos
+    cargarDatos();
+    setInterval(cargarDatos, 5000);
+  </script>
+</body>
+</html>
