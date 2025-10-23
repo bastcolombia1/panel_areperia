@@ -117,6 +117,11 @@
       font-weight: bold;
       color: #000;
     }
+    .status-finalizando {
+      background: linear-gradient(to right, #9C27B0 100%, transparent 100%);
+      font-weight: bold;
+      color: #fff;
+    }
     .status-sin-info {
       background: #ffebee;
       color: #d32f2f;
@@ -264,6 +269,7 @@
     function aplicarEstiloStatus(status) {
       if (!status || status.trim() === "" || status === "Sin fase") return 'status-sin-info';
       const s = status.toUpperCase();
+      if (s.includes('FINALIZANDO')) return 'status-finalizando';
       if (s.includes('ALISTAMIENTO')) return 'status-alistamiento';
       if (s.includes('PREPARACIÓN') || s.includes('PREPARACION')) return 'status-preparacion';
       if (s.includes('COCCIÓN') || s.includes('COCCION')) return 'status-coccion';
