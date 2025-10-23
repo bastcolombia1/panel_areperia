@@ -179,9 +179,66 @@
     </div>
   </footer>
 
+  <!-- Audio para alertas -->
+  <audio id="alert-sound" preload="auto">
+    <!-- Usamos un beep generado por Web Audio API -->
+  </audio>
+
   <script>
     // Configuración de la API de Odoo
     const API_URL = 'http://192.168.0.1:8071/api/production/board';
+
+    // Variable para rastrear alertas previas
+    let previousAlerts = new Set();
+
+    // 🔊 Función para reproducir sonido de alerta
+    function playAlertSound() {
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+
+      // Configurar sonido: frecuencia 800Hz (beep agudo)
+      oscillator.frequency.value = 800;
+      oscillator.type = 'sine';
+
+      // Volumen y duración
+      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+      // Reproducir sonido por 0.5 segundos
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.5);
+
+      // Repetir sonido 3 veces con pausa
+      setTimeout(() => {
+        const osc2 = audioContext.createOscillator();
+        const gain2 = audioContext.createGain();
+        osc2.connect(gain2);
+        gain2.connect(audioContext.destination);
+        osc2.frequency.value = 800;
+        osc2.type = 'sine';
+        gain2.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gain2.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+        osc2.start(audioContext.currentTime);
+        osc2.stop(audioContext.currentTime + 0.5);
+      }, 600);
+
+      setTimeout(() => {
+        const osc3 = audioContext.createOscillator();
+        const gain3 = audioContext.createGain();
+        osc3.connect(gain3);
+        gain3.connect(audioContext.destination);
+        osc3.frequency.value = 800;
+        osc3.type = 'sine';
+        gain3.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gain3.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+        osc3.start(audioContext.currentTime);
+        osc3.stop(audioContext.currentTime + 0.5);
+      }, 1200);
+    }
 
     // 📌 Reloj en formato 12h para hora de Colombia
     function actualizarReloj() {
@@ -259,7 +316,21 @@
         const tbody = document.querySelector("tbody");
         tbody.innerHTML = "";
 
+        // Detectar nuevas alertas
+        const currentAlerts = new Set();
+        let hasNewAlert = false;
+
         datos.board.forEach(prod => {
+          // Rastrear alertas actuales
+          if (prod.is_overdue) {
+            const alertKey = prod.codigo;
+            currentAlerts.add(alertKey);
+
+            // Si es una alerta nueva (no estaba antes), reproducir sonido
+            if (!previousAlerts.has(alertKey)) {
+              hasNewAlert = true;
+            }
+          }
           const proceso = prod.proceso || "";
           const codigo = prod.codigo || "";
           const horaInicial = prod.hora_inicial || "";
@@ -303,6 +374,15 @@
           `;
           tbody.appendChild(tr);
         });
+
+        // Reproducir sonido si hay alertas nuevas
+        if (hasNewAlert) {
+          console.log('🔊 Nueva alerta detectada - Reproduciendo sonido');
+          playAlertSound();
+        }
+
+        // Actualizar alertas previas
+        previousAlerts = currentAlerts;
 
         document.getElementById("loading").style.display = "none";
         document.getElementById("error").style.display = "none";
