@@ -236,11 +236,11 @@
       console.log('✅ Alerta sonora detenida');
     }
 
-    // 🔊 Función para reproducir sonido de alerta durante 30 segundos
+    // 🔊 Función para reproducir sonido de alerta CONTINUAMENTE hasta que se resuelva
     function playAlertSound() {
       // Primero detener cualquier alerta anterior
       stopAlertSound();
-      console.log('🔊 Iniciando alerta sonora de 30 segundos...');
+      console.log('🔊 Iniciando alerta sonora continua hasta resolución...');
 
       // Inicializar audio si no está inicializado
       if (!audioInitialized) {
@@ -258,42 +258,44 @@
           });
         }
 
-        // Función auxiliar para crear un beep más fuerte y audible
-        function playBeep(delay, beepNumber) {
-          const timeoutId = setTimeout(() => {
-            try {
-              const oscillator = audioContext.createOscillator();
-              const gainNode = audioContext.createGain();
+        let beepCount = 0;
 
-              oscillator.connect(gainNode);
-              gainNode.connect(audioContext.destination);
+        // Función recursiva que reproduce beeps indefinidamente
+        function playBeepContinuous() {
+          beepCount++;
 
-              // Configurar sonido: frecuencia 1000Hz (más audible)
-              oscillator.frequency.value = 1000;
-              oscillator.type = 'square'; // Onda cuadrada es más penetrante
+          try {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
 
-              // Volumen más alto
-              gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
-              gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.8);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
 
-              // Reproducir sonido por 0.8 segundos
-              oscillator.start(audioContext.currentTime);
-              oscillator.stop(audioContext.currentTime + 0.8);
+            // Configurar sonido: frecuencia 1000Hz (más audible)
+            oscillator.frequency.value = 1000;
+            oscillator.type = 'square'; // Onda cuadrada es más penetrante
 
-              console.log(`🔊 Beep ${beepNumber}/15 reproducido`);
-            } catch (e) {
-              console.error('Error al reproducir beep:', e);
-            }
-          }, delay);
+            // Volumen más alto
+            gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.8);
 
-          // Registrar el timeout para poder cancelarlo después
+            // Reproducir sonido por 0.8 segundos
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.8);
+
+            console.log(`🔊 Beep #${beepCount} reproducido`);
+          } catch (e) {
+            console.error('Error al reproducir beep:', e);
+          }
+
+          // Programar el siguiente beep en 2 segundos
+          const timeoutId = setTimeout(playBeepContinuous, 2000);
           activeBeepTimeouts.push(timeoutId);
         }
 
-        // Reproducir beeps cada 2 segundos durante 30 segundos (15 beeps)
-        for (let i = 0; i < 15; i++) {
-          playBeep(i * 2000, i + 1);
-        }
+        // Iniciar el ciclo de beeps
+        playBeepContinuous();
+
       } catch (error) {
         console.error('Error al iniciar alerta sonora:', error);
         alert('Error al reproducir sonido. Por favor, haga clic en la pantalla para habilitar audio.');
