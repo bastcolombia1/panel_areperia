@@ -196,53 +196,37 @@
     // Variable para rastrear alertas previas
     let previousAlerts = new Set();
 
-    // 🔊 Función para reproducir sonido de alerta
+    // 🔊 Función para reproducir sonido de alerta durante 30 segundos
     function playAlertSound() {
       const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
 
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
+      // Función auxiliar para crear un beep
+      function playBeep(delay) {
+        setTimeout(() => {
+          const oscillator = audioContext.createOscillator();
+          const gainNode = audioContext.createGain();
 
-      // Configurar sonido: frecuencia 800Hz (beep agudo)
-      oscillator.frequency.value = 800;
-      oscillator.type = 'sine';
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
 
-      // Volumen y duración
-      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+          // Configurar sonido: frecuencia 800Hz (beep agudo)
+          oscillator.frequency.value = 800;
+          oscillator.type = 'sine';
 
-      // Reproducir sonido por 0.5 segundos
-      oscillator.start(audioContext.currentTime);
-      oscillator.stop(audioContext.currentTime + 0.5);
+          // Volumen y duración
+          gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
 
-      // Repetir sonido 3 veces con pausa
-      setTimeout(() => {
-        const osc2 = audioContext.createOscillator();
-        const gain2 = audioContext.createGain();
-        osc2.connect(gain2);
-        gain2.connect(audioContext.destination);
-        osc2.frequency.value = 800;
-        osc2.type = 'sine';
-        gain2.gain.setValueAtTime(0.3, audioContext.currentTime);
-        gain2.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
-        osc2.start(audioContext.currentTime);
-        osc2.stop(audioContext.currentTime + 0.5);
-      }, 600);
+          // Reproducir sonido por 0.5 segundos
+          oscillator.start(audioContext.currentTime);
+          oscillator.stop(audioContext.currentTime + 0.5);
+        }, delay);
+      }
 
-      setTimeout(() => {
-        const osc3 = audioContext.createOscillator();
-        const gain3 = audioContext.createGain();
-        osc3.connect(gain3);
-        gain3.connect(audioContext.destination);
-        osc3.frequency.value = 800;
-        osc3.type = 'sine';
-        gain3.gain.setValueAtTime(0.3, audioContext.currentTime);
-        gain3.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
-        osc3.start(audioContext.currentTime);
-        osc3.stop(audioContext.currentTime + 0.5);
-      }, 1200);
+      // Reproducir beeps cada 2 segundos durante 30 segundos (15 beeps)
+      for (let i = 0; i < 15; i++) {
+        playBeep(i * 2000);
+      }
     }
 
     // 📌 Reloj en formato 12h para hora de Colombia
