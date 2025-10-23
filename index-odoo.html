@@ -200,6 +200,9 @@
     let audioInitialized = false;
     let globalAudioContext = null;
 
+    // Array para almacenar los timeouts de los beeps activos
+    let activeBeepTimeouts = [];
+
     // Inicializar audio context al cargar la página
     function initAudio() {
       if (!audioInitialized) {
@@ -225,8 +228,18 @@
     document.addEventListener('click', initAudio, { once: true });
     document.addEventListener('touchstart', initAudio, { once: true });
 
+    // 🔇 Función para detener todos los beeps activos
+    function stopAlertSound() {
+      console.log('🔇 Deteniendo alerta sonora...');
+      activeBeepTimeouts.forEach(timeoutId => clearTimeout(timeoutId));
+      activeBeepTimeouts = [];
+      console.log('✅ Alerta sonora detenida');
+    }
+
     // 🔊 Función para reproducir sonido de alerta durante 30 segundos
     function playAlertSound() {
+      // Primero detener cualquier alerta anterior
+      stopAlertSound();
       console.log('🔊 Iniciando alerta sonora de 30 segundos...');
 
       // Inicializar audio si no está inicializado
@@ -247,7 +260,7 @@
 
         // Función auxiliar para crear un beep más fuerte y audible
         function playBeep(delay, beepNumber) {
-          setTimeout(() => {
+          const timeoutId = setTimeout(() => {
             try {
               const oscillator = audioContext.createOscillator();
               const gainNode = audioContext.createGain();
@@ -272,6 +285,9 @@
               console.error('Error al reproducir beep:', e);
             }
           }, delay);
+
+          // Registrar el timeout para poder cancelarlo después
+          activeBeepTimeouts.push(timeoutId);
         }
 
         // Reproducir beeps cada 2 segundos durante 30 segundos (15 beeps)
@@ -424,6 +440,19 @@
         if (hasNewAlert) {
           console.log('🔊 Nueva alerta detectada - Reproduciendo sonido');
           playAlertSound();
+        }
+
+        // Detectar si se resolvieron alertas (había alertas antes pero ya no)
+        const resolvedAlerts = [...previousAlerts].filter(alert => !currentAlerts.has(alert));
+        if (resolvedAlerts.length > 0 && activeBeepTimeouts.length > 0) {
+          console.log('✅ Alerta resuelta - Deteniendo sonido', resolvedAlerts);
+          stopAlertSound();
+        }
+
+        // Si ya no hay alertas activas, detener el sonido
+        if (currentAlerts.size === 0 && activeBeepTimeouts.length > 0) {
+          console.log('✅ No hay alertas activas - Deteniendo sonido');
+          stopAlertSound();
         }
 
         // Actualizar alertas previas
